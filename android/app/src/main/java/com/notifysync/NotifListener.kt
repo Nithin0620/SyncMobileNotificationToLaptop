@@ -1,0 +1,54 @@
+package com.notifysync
+
+import android.app.Notification
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.util.Log
+import java.util.UUID
+
+class NotifListener : NotificationListenerService() {
+
+    private lateinit var db: QueueDb
+    private val lastHashByKey = HashMap<String, Int>()
+
+    override fun onCreate() {
+        super.onCreate()
+        db = QueueDb(this)
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName == packageName) return
+
+        val n = sbn.notification
+        if ((n.flags and Notification.FLAG_ONGOING_EVENT) != 0) return
+        if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+
+        val extras = n.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val body = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
+        Log.d("NotifySync", "notif pkg=${sbn.packageName} title='$title' bodyLen=${body.length}")
+        if (title.isEmpty() && body.isEmpty()) return
+
+        val contentHash = (title + "\n" + body).hashCode()
+        if (lastHashByKey[sbn.key] == contentHash) return
+        lastHashByKey[sbn.key] = contentHash
+
+        val appName = runCatching {
+            val ai = packageManager.getApplicationInfo(sbn.packageName, 0)
+            packageManager.getApplicationLabel(ai).toString()
+        }.getOrDefault(sbn.packageName)
+
+        db.enqueue(
+            QueuedNotif(
+                id = UUID.randomUUID().toString(),
+                app = appName,
+                title = title,
+                body = body,
+                ts = System.currentTimeMillis(),
+            )
+        )
+
+        SyncService.kick(this)
+    }
+}
