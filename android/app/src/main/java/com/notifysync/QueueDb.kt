@@ -67,6 +67,20 @@ class QueueDb(context: Context) : SQLiteOpenHelper(context, "queue.db", null, 1)
         writableDatabase.delete("notifications", "id = ?", arrayOf(id))
     }
 
+    fun deleteBatch(ids: List<String>) {
+        if (ids.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (id in ids) {
+                db.delete("notifications", "id = ?", arrayOf(id))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun count(): Int {
         readableDatabase.rawQuery("SELECT COUNT(*) FROM notifications", null).use { c ->
             return if (c.moveToFirst()) c.getInt(0) else 0
