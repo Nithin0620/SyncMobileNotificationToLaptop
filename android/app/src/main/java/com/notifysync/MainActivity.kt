@@ -12,6 +12,9 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
 class MainActivity : Activity() {
 
@@ -29,6 +32,27 @@ class MainActivity : Activity() {
 
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
         tokenInput.setText(prefs.getString("token", ""))
+
+        findViewById<Button>(R.id.scanBtn).setOnClickListener {
+            val opts = GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                .build()
+            GmsBarcodeScanning.getClient(this, opts).startScan()
+                .addOnSuccessListener { barcode ->
+                    val raw = barcode.rawValue?.trim().orEmpty()
+                    val token = raw.removePrefix("notifysync://")
+                    if (token.isNotEmpty()) {
+                        tokenInput.setText(token)
+                        prefs.edit().putString("token", token).apply()
+                        SyncService.kick(this)
+                        Toast.makeText(this, "Paired via QR!", Toast.LENGTH_SHORT).show()
+                        refreshStatus()
+                    }
+                }
+                .addOnFailureListener {
+                    Toast.makeText(this, "QR scan failed: ${it.message}", Toast.LENGTH_SHORT).show()
+                }
+        }
 
         findViewById<Button>(R.id.saveBtn).setOnClickListener {
             val token = tokenInput.text.toString().trim()

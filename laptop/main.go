@@ -20,6 +20,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	qrcode "github.com/skip2/go-qrcode"
 )
 
 type authMsg struct {
@@ -75,11 +77,22 @@ func main() {
 	port := flag.Int("port", 9876, "TCP port to listen on")
 	discoverPort := flag.Int("discover-port", 9877, "UDP port for LAN discovery")
 	secretFlag := flag.String("secret", "", "shared secret token (auto-generated if empty)")
+	showQR := flag.Bool("qr", false, "print pairing QR code and exit")
 	flag.Parse()
 
 	secret, err := loadOrCreateSecret(*secretFlag)
 	if err != nil {
 		log.Fatalf("secret error: %v", err)
+	}
+
+	if *showQR {
+		qr, err := qrcode.New("notifysync://"+secret, qrcode.Medium)
+		if err != nil {
+			log.Fatalf("qr error: %v", err)
+		}
+		fmt.Println(qr.ToSmallString(false))
+		fmt.Printf("Token: %s\n", secret)
+		return
 	}
 
 	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", *port))
