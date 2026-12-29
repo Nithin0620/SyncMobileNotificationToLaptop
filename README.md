@@ -6,6 +6,17 @@ When your phone and laptop are on the same Wi-Fi, notifications appear on your l
 
 ---
 
+## Download (Prebuilt)
+
+Every push to `main` / `master` automatically builds and publishes the latest binaries via GitHub Actions:
+
+- **Android APK:** [notifysync-android.apk](https://github.com/Nithin0620/SyncMobileNotificationToLaptop/releases/latest/download/notifysync-android.apk)
+- **Linux Binary (`amd64`):** [notifysync-linux-amd64](https://github.com/Nithin0620/SyncMobileNotificationToLaptop/releases/latest/download/notifysync-linux-amd64)
+
+*(Or browse all builds on the [Releases](https://github.com/Nithin0620/SyncMobileNotificationToLaptop/releases) / [Actions](https://github.com/Nithin0620/SyncMobileNotificationToLaptop/actions) tab.)*
+
+---
+
 ## Features
 
 - **Zero third-party dependencies** — Pure Go stdlib on Linux; pure Kotlin + Android SDK (`SQLiteOpenHelper`, `NotificationListenerService`, `java.net.Socket`) on Android.
