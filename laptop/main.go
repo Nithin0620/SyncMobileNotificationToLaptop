@@ -114,6 +114,7 @@ func main() {
 	notifyFn := sendDesktopNotification
 
 	go runDiscovery(udpConn, *port)
+	startIMAPWatcher(cache, notifyFn)
 
 	go func() {
 		for {

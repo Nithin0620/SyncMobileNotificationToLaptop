@@ -98,3 +98,26 @@ func TestExtractOTP(t *testing.T) {
 		}
 	}
 }
+
+func TestIMAPHelpers(t *testing.T) {
+	uids := parseIMAPSearchUIDs([]string{"* SEARCH 101 105 109"})
+	if len(uids) != 3 || uids[0] != "101" || uids[2] != "109" {
+		t.Fatalf("unexpected uids: %v", uids)
+	}
+
+	subj, body := parseIMAPFetch([]string{
+		"* 1 FETCH (UID 109 BODY[HEADER.FIELDS (FROM SUBJECT)] {42}",
+		"Subject: Your login OTP",
+		"From: noreply@example.com",
+		"",
+		"BODY[TEXT]<0> {28}",
+		"Your OTP code is 849201.",
+		")",
+	})
+	if subj != "Your login OTP" {
+		t.Fatalf("unexpected subject: %q", subj)
+	}
+	if got := extractOTP(subj + " " + body); got != "849201" {
+		t.Fatalf("expected OTP 849201, got %q (body=%q)", got, body)
+	}
+}

@@ -25,6 +25,8 @@ Every push to `main` / `master` automatically builds and publishes the latest bi
 - **Token-authenticated** — First-run pairing token stored in `~/.config/notifysync/secret` (constant-time verified).
 - **OTP Copy button** — Automatically detects 4–8 digit OTP/verification codes and adds a **Copy `<code>`** action button to the Linux popup notification (copies via `xclip`).
 - **Direct SMS capture** — Includes `SmsReceiver` (`RECEIVE_SMS`) alongside `NotificationListenerService` so classic SMS OTPs are captured directly.
+- **Direct Email OTP watcher (optional)** — Polls an IMAP inbox (`~/.config/notifysync/imap.json`) on the laptop and surfaces email OTPs with the **Copy `<code>`** button.
+- **Per-app Blocklist** — Choose specific Android apps to exclude from syncing via the **Blocked Apps** checklist in the app.
 - **Deduplication** — Laptop deduplicates by notification UUID in case an ACK is lost; phone filters ongoing/group-summary noise and rapid duplicate updates.
 
 ---
@@ -120,6 +122,18 @@ Enable and start:
 ```bash
 systemctl --user enable --now notifysync
 ```
+
+#### Optional: Direct Email OTPs via IMAP
+Create `~/.config/notifysync/imap.json` (e.g., using a Gmail App Password):
+```json
+{
+  "host": "imap.gmail.com:993",
+  "user": "you@gmail.com",
+  "password": "your-16-char-app-password",
+  "interval_sec": 15
+}
+```
+Restart `notifysync`; new unread emails containing an OTP/verification code will trigger a desktop popup with the **Copy** button without marking emails as read.
 
 ---
 

@@ -2,6 +2,7 @@ package com.notifysync
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -66,6 +67,10 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
 
+        findViewById<Button>(R.id.blockedBtn).setOnClickListener {
+            showBlockedAppsDialog()
+        }
+
         findViewById<Button>(R.id.syncBtn).setOnClickListener {
             SyncService.kick(this)
             refreshStatus()
@@ -103,5 +108,49 @@ class MainActivity : Activity() {
         val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
         val me = ComponentName(this, NotifListener::class.java).flattenToString()
         return flat.split(":").any { it == me }
+    }
+
+    private fun showBlockedAppsDialog() {
+        val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
+        val blocked = HashSet(prefs.getStringSet("blocked_apps", emptySet()) ?: emptySet())
+
+        val appsByPkg = LinkedHashMap<String, String>()
+        val seen = getSharedPreferences("seen_apps", MODE_PRIVATE).all
+        for ((pkg, label) in seen) {
+            if (pkg != packageName && label is String) appsByPkg[pkg] = label
+        }
+
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        for (ri in packageManager.queryIntentActivities(launcherIntent, 0)) {
+            val pkg = ri.activityInfo.packageName
+            if (pkg != packageName && !appsByPkg.containsKey(pkg)) {
+                appsByPkg[pkg] = ri.loadLabel(packageManager).toString()
+            }
+        }
+
+        if (appsByPkg.isEmpty()) {
+            Toast.makeText(this, "No apps found yet", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val sorted = appsByPkg.entries.sortedWith(
+            compareByDescending<Map.Entry<String, String>> { blocked.contains(it.key) }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.value }
+        )
+        val labels = sorted.map { "${it.value} (${it.key})" }.toTypedArray()
+        val pkgs = sorted.map { it.key }
+        val checked = BooleanArray(sorted.size) { blocked.contains(pkgs[it]) }
+
+        AlertDialog.Builder(this)
+            .setTitle("Block Notification Sync")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                if (isChecked) blocked.add(pkgs[which]) else blocked.remove(pkgs[which])
+            }
+            .setPositiveButton("Save") { _, _ ->
+                prefs.edit().putStringSet("blocked_apps", blocked).apply()
+                Toast.makeText(this, "${blocked.size} apps blocked", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 }
